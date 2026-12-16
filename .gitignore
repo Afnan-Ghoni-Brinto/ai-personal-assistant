@@ -1,6 +1,7 @@
 # Frontend
 frontend/node_modules/
 frontend/dist/
+frontend/.env
 
 # Python
 backend/.venv/
@@ -8,7 +9,7 @@ backend/__pycache__/
 backend/**/__pycache__/
 *.py[cod]
 
-# Secrets and local configuration
+# Secrets
 backend/.env
 .env
 
