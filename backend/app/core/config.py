@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     # Any OpenAI-compatible provider works (Groq, Ollama, OpenRouter, ...).
     ai_api_key: str = ""
     ai_base_url: str = "https://api.groq.com/openai/v1"
-    ai_model: str = "llama-3.3-70b-versatile"
+    ai_model: str = "openai/gpt-oss-120b"
     ai_max_tokens: int = 1024
 
     model_config = SettingsConfigDict(

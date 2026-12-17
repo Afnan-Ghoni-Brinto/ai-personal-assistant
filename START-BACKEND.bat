@@ -13,8 +13,10 @@ if not exist ".venv\Scripts\python.exe" (
 )
 
 if not exist ".env" (
-    echo ERROR: backend\.env was not found.
-    echo Copy backend\.env.example to backend\.env and add your PostgreSQL password.
+    echo backend\.env was not found. Creating it from .env.example...
+    copy ".env.example" ".env" >nul
+    echo Open backend\.env and paste your free AI_API_KEY from https://console.groq.com/keys
+    echo Then run this file again. Chat will not work until the key is added.
     pause
     exit /b 1
 )
@@ -28,17 +30,6 @@ if errorlevel 1 (
 )
 
 echo.
-echo Checking and creating NEXORA database tables...
-".venv\Scripts\python.exe" -m app.db.init_db
-if errorlevel 1 (
-    echo.
-    echo Database setup failed. Check that PostgreSQL is running,
-    echo database nexora_db exists, and backend\.env has the correct password.
-    pause
-    exit /b 1
-)
-
-echo.
-echo Starting NEXORA API...
+echo Starting NEXORA API (the local database is created automatically)...
 ".venv\Scripts\python.exe" -m uvicorn app.main:app --reload
 pause
