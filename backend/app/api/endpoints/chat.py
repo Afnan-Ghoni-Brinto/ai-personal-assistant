@@ -1,4 +1,4 @@
-import anthropic
+import openai
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,18 +18,18 @@ BASE_PROMPT = (
     "help. If you are unsure, say so instead of guessing."
 )
 
-_client: anthropic.Anthropic | None = None
+_client: openai.OpenAI | None = None
 
 
-def get_client() -> anthropic.Anthropic:
+def get_client() -> openai.OpenAI:
     global _client
-    if not settings.anthropic_api_key:
+    if not settings.ai_api_key:
         raise HTTPException(
             status_code=503,
-            detail="AI is not configured. Add ANTHROPIC_API_KEY to backend/.env and restart the backend.",
+            detail="AI is not configured. Add AI_API_KEY to backend/.env and restart the backend.",
         )
     if _client is None:
-        _client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
+        _client = openai.OpenAI(api_key=settings.ai_api_key, base_url=settings.ai_base_url)
     return _client
 
 
@@ -60,7 +60,7 @@ def build_system_prompt(db: Session, include_context: bool) -> str:
 
 @router.get("/status", response_model=ChatStatus)
 def chat_status():
-    return ChatStatus(configured=bool(settings.anthropic_api_key), model=settings.anthropic_model)
+    return ChatStatus(configured=bool(settings.ai_api_key), model=settings.ai_model)
 
 
 @router.post("/", response_model=ChatResponse)
@@ -74,22 +74,24 @@ def chat(payload: ChatRequest, db: Session = Depends(get_db)):
     system = build_system_prompt(db, payload.use_workspace_context)
 
     try:
-        response = client.messages.create(
-            model=settings.anthropic_model,
-            max_tokens=settings.anthropic_max_tokens,
-            system=system,
-            messages=[m.model_dump() for m in payload.messages],
+        response = client.chat.completions.create(
+            model=settings.ai_model,
+            max_tokens=settings.ai_max_tokens,
+            messages=[{"role": "system", "content": system}]
+            + [m.model_dump() for m in payload.messages],
         )
-    except anthropic.AuthenticationError:
-        raise HTTPException(status_code=502, detail="The Anthropic API key was rejected. Check ANTHROPIC_API_KEY in backend/.env.")
-    except anthropic.RateLimitError:
-        raise HTTPException(status_code=429, detail="Rate limit reached. Please wait a moment and try again.")
-    except anthropic.APIConnectionError:
-        raise HTTPException(status_code=502, detail="Could not reach the AI service. Check your internet connection.")
-    except anthropic.APIStatusError as exc:
+    except openai.AuthenticationError:
+        raise HTTPException(status_code=502, detail="The AI API key was rejected. Check AI_API_KEY in backend/.env.")
+    except openai.RateLimitError:
+        raise HTTPException(status_code=429, detail="Free-tier rate limit reached. Please wait a minute and try again.")
+    except openai.APIConnectionError:
+        raise HTTPException(status_code=502, detail="Could not reach the AI service. Check your internet connection (or that Ollama is running).")
+    except openai.NotFoundError:
+        raise HTTPException(status_code=502, detail="AI model not found. Check AI_MODEL in backend/.env.")
+    except openai.APIStatusError as exc:
         raise HTTPException(status_code=502, detail=f"AI service error ({exc.status_code}).")
 
-    reply = "".join(block.text for block in response.content if block.type == "text").strip()
+    reply = (response.choices[0].message.content or "").strip() if response.choices else ""
     if not reply:
         reply = "I couldn't generate a response. Please try again."
-    return ChatResponse(reply=reply, model=response.model)
+    return ChatResponse(reply=reply, model=response.model or settings.ai_model)
