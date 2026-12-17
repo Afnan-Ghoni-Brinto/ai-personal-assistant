@@ -1,18 +1,17 @@
 # NEXORA — AI Personal Assistant
 
-A local full-stack productivity workspace built with React, FastAPI, SQLAlchemy and PostgreSQL.
+A local full-stack productivity workspace built with React, FastAPI, SQLAlchemy and SQLite.
 
 ## Current features
 - Dashboard and navigation
-- Tasks: create, list, complete and delete (PostgreSQL)
-- Smart Notes: create, list and delete (PostgreSQL)
+- Tasks: create, list, complete and delete
+- Smart Notes: create, list and delete
 - AI Chat using a free AI provider (Groq by default, or offline with Ollama); can see your tasks and notes if you allow it
 - Study Assistant placeholder
 
 ## Requirements
 - Node.js and npm
 - Python 3.11 or newer
-- PostgreSQL and pgAdmin
 
 ## Setup
 
@@ -24,11 +23,10 @@ py -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
-Edit `backend/.env` locally: replace the PostgreSQL password and paste your free `AI_API_KEY` from https://console.groq.com/keys (no credit card needed). Create a PostgreSQL database named `nexora_db` in pgAdmin.
+Edit `backend/.env` locally: paste your free `AI_API_KEY` from https://console.groq.com/keys (no credit card needed).
 
 Then:
 ```powershell
-.venv\Scripts\python.exe -m app.db.init_db
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 API docs: http://127.0.0.1:8000/docs

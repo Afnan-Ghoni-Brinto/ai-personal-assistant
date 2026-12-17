@@ -2,7 +2,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     app_name: str = "NEXORA API"
-    database_url: str = "postgresql+psycopg://postgres:YOUR_POSTGRES_PASSWORD@localhost:5432/nexora_db"
+    # Built-in SQLite file: no password or database server needed.
+    # (Old DATABASE_URL lines in .env are ignored on purpose.)
+    db_url: str = "sqlite:///./nexora.db"
 
     # Any OpenAI-compatible provider works (Groq, Ollama, OpenRouter, ...).
     ai_api_key: str = ""
