@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 
 const API = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
@@ -38,6 +38,10 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [apiError, setApiError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [aiStatus, setAiStatus] = useState({ configured: false, model: '' })
+  const [useContext, setUseContext] = useState(true)
+  const chatEnd = useRef(null)
 
   const openTasks = useMemo(() => tasks.filter(task => !task.completed).length, [tasks])
 
@@ -56,6 +60,8 @@ export default function App() {
   }
 
   useEffect(() => { loadData() }, [])
+  useEffect(() => { api('/api/chat/status').then(setAiStatus).catch(() => {}) }, [])
+  useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, sending])
 
   async function addTask(event) {
     event.preventDefault()
@@ -106,12 +112,32 @@ export default function App() {
     } catch (error) { setApiError(error.message) }
   }
 
-  function sendMessage(event) {
+  async function sendMessage(event) {
     event.preventDefault()
-    if (!message.trim()) return
-    setMessages(current => [...current, { id: Date.now(), text: message.trim() }])
+    const text = message.trim()
+    if (!text || sending) return
+    const userMsg = { id: Date.now(), role: 'user', content: text }
+    const history = [...messages.filter(m => !m.error), userMsg].slice(-30)
+    setMessages(current => [...current, userMsg])
     setMessage('')
+    setSending(true)
+    try {
+      const data = await api('/api/chat/', {
+        method: 'POST',
+        body: JSON.stringify({
+          messages: history.map(({ role, content }) => ({ role, content })),
+          use_workspace_context: useContext,
+        }),
+      })
+      setMessages(current => [...current, { id: Date.now() + 1, role: 'assistant', content: data.reply }])
+    } catch (error) {
+      setMessages(current => [...current, { id: Date.now() + 1, role: 'assistant', content: error.message, error: true }])
+    } finally {
+      setSending(false)
+    }
   }
+
+  function clearChat() { setMessages([]) }
 
   const groups = [
     { label: 'WORKSPACE', items: ['Dashboard', 'AI Chat', 'My Tasks', 'Smart Notes'] },
@@ -145,7 +171,10 @@ export default function App() {
         <div className="stats"><div><small>OPEN TASKS</small><strong>{loading ? '—' : openTasks}</strong><button onClick={() => setPage('My Tasks')}>View tasks →</button></div><div><small>SAVED NOTES</small><strong>{loading ? '—' : notes.length}</strong><button onClick={() => setPage('Smart Notes')}>View notes →</button></div></div>
       </>}
 
-      {page === 'AI Chat' && <section className="page"><Heading eyebrow="CONVERSATION SPACE" title="AI Chat" subtitle="Conversation interface preview. AI provider connection will be configured in a later phase."/><div className="panel chat-panel"><div className="messages">{messages.length === 0 ? <div className="empty"><div className="spark">✧</div><h3>Start a conversation</h3><p>This is currently a local interface demo, not connected to an AI model.</p></div> : messages.map(item => <div className="bubble" key={item.id}>{item.text}</div>)}</div><form className="form-row" onSubmit={sendMessage}><input value={message} onChange={e => setMessage(e.target.value)} placeholder="Type a message..." aria-label="Chat message"/><button className="primary">Send</button></form></div></section>}
+      {page === 'AI Chat' && <section className="page"><Heading eyebrow="CONVERSATION SPACE" title="AI Chat" subtitle={aiStatus.configured ? `Connected to ${aiStatus.model}.` : 'AI is not configured yet. Add ANTHROPIC_API_KEY to backend/.env and restart the backend.'}/><div className="panel chat-panel">
+        <div className="chat-tools"><label><input type="checkbox" checked={useContext} onChange={e => setUseContext(e.target.checked)}/> Let the assistant see my tasks and notes</label>{messages.length > 0 && <button type="button" className="link-btn" onClick={clearChat}>Clear chat</button>}</div>
+        <div className="messages">{messages.length === 0 ? <div className="empty"><div className="spark">✧</div><h3>Start a conversation</h3><p>Ask for a study plan, help with your tasks, or ideas for your notes.</p></div> : messages.map(item => <div className={`bubble ${item.role === 'assistant' ? 'assistant' : ''} ${item.error ? 'error' : ''}`} key={item.id}>{item.content}</div>)}{sending && <div className="bubble assistant typing">Thinking…</div>}<div ref={chatEnd}/></div>
+        <form className="form-row" onSubmit={sendMessage}><input value={message} onChange={e => setMessage(e.target.value)} placeholder="Type a message..." aria-label="Chat message" disabled={sending}/><button className="primary" disabled={sending || !message.trim()}>{sending ? 'Sending…' : 'Send'}</button></form></div></section>}
 
       {page === 'My Tasks' && <section className="page"><Heading eyebrow="STAY ORGANIZED" title="My Tasks" subtitle="Tasks are saved in your PostgreSQL database."/><form className="form-row" onSubmit={addTask}><input value={taskText} onChange={e => setTaskText(e.target.value)} placeholder="What do you need to do?" aria-label="New task"/><button className="primary" disabled={busy}>Add task +</button></form><div className="panel task-list">{loading ? <p className="muted">Loading tasks...</p> : tasks.length === 0 ? <p className="muted">No tasks yet. Add your first task above.</p> : tasks.map(task => <div className={`task ${task.completed ? 'done' : ''}`} key={task.id}><input type="checkbox" checked={task.completed} onChange={() => toggleTask(task)} aria-label={`Complete ${task.title}`}/><span>{task.title}</span><small>{task.completed ? 'Completed' : 'To do'}</small><button className="delete" onClick={() => deleteTask(task.id)} aria-label={`Delete ${task.title}`}>×</button></div>)}</div></section>}
 
@@ -153,7 +182,7 @@ export default function App() {
 
       {page === 'Study Assistant' && <section className="page"><Heading eyebrow="LEARNING WORKSPACE" title="Study Assistant" subtitle="A place to organize your study workflow."/><div className="panel feature"><div className="spark">▧</div><h3>Study tools are coming next</h3><p>We'll add study plans, topic explanations and revision tools in a later development phase.</p><button className="primary" onClick={() => setPage('My Tasks')}>Create a study task</button></div></section>}
 
-      {page === 'Settings' && <section className="page"><Heading eyebrow="PREFERENCES" title="Settings" subtitle="Basic information about this project workspace."/><div className="panel settings"><div><strong>Workspace name</strong><span>NEXORA Personal Assistant</span></div><div><strong>Frontend</strong><span className="good">React / Vite</span></div><div><strong>Backend</strong><span className="good">FastAPI</span></div><div><strong>Database</strong><span className="good">PostgreSQL</span></div><div><strong>AI connection</strong><span className="pending">Not connected yet</span></div></div></section>}
+      {page === 'Settings' && <section className="page"><Heading eyebrow="PREFERENCES" title="Settings" subtitle="Basic information about this project workspace."/><div className="panel settings"><div><strong>Workspace name</strong><span>NEXORA Personal Assistant</span></div><div><strong>Frontend</strong><span className="good">React / Vite</span></div><div><strong>Backend</strong><span className="good">FastAPI</span></div><div><strong>Database</strong><span className="good">PostgreSQL</span></div><div><strong>AI connection</strong>{aiStatus.configured ? <span className="good">Connected · {aiStatus.model}</span> : <span className="pending">Not configured (add ANTHROPIC_API_KEY)</span>}</div></div></section>}
 
       <footer><span>✦ NEXORA</span><span>Personal productivity workspace · Development version</span></footer>
     </main>

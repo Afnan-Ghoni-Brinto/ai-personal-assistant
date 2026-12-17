@@ -42,3 +42,14 @@ footer{display:flex;justify-content:space-between;gap:12px;margin-top:48px;paddi
 .note-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
 .note-card-head h3{margin:0}
 .primary:disabled{opacity:.6;cursor:wait}
+
+.bubble.assistant{align-self:flex-start;background:#1c2438;border:1px solid #2b354b;border-radius:13px 13px 13px 3px;white-space:pre-wrap}
+.bubble.error{background:#2a2018;border-color:#805b37;color:#ffd7ad}
+.bubble.typing{color:#aab6ca;font-style:italic}
+.bubble{white-space:pre-wrap}
+.chat-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;color:#aab6ca;font-size:11px}
+.chat-tools label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.chat-tools input{accent-color:#9a82ed}
+.link-btn{background:none;border:0;color:#b9a7ff;font-size:11px}
+.messages{max-height:55vh;overflow-y:auto}
+.form-row input:disabled{opacity:.6}

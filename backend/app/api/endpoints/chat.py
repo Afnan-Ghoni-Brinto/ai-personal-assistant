@@ -1,0 +1,95 @@
+import anthropic
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.db.session import get_db
+from app.models.note import Note
+from app.models.task import Task
+from app.schemas.chat import ChatRequest, ChatResponse, ChatStatus
+
+router = APIRouter()
+
+BASE_PROMPT = (
+    "You are NEXORA, a friendly and practical personal AI assistant inside a "
+    "productivity app. Help the user with planning, studying, writing and "
+    "organizing their day. Be clear and concise. Use short lists only when they "
+    "help. If you are unsure, say so instead of guessing."
+)
+
+_client: anthropic.Anthropic | None = None
+
+
+def get_client() -> anthropic.Anthropic:
+    global _client
+    if not settings.anthropic_api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="AI is not configured. Add ANTHROPIC_API_KEY to backend/.env and restart the backend.",
+        )
+    if _client is None:
+        _client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
+    return _client
+
+
+def build_system_prompt(db: Session, include_context: bool) -> str:
+    if not include_context:
+        return BASE_PROMPT
+    tasks = db.scalars(select(Task).order_by(Task.id.desc()).limit(30)).all()
+    notes = db.scalars(select(Note).order_by(Note.id.desc()).limit(15)).all()
+
+    parts = [BASE_PROMPT, "\nThe user's current workspace (for context only):"]
+    open_tasks = [t.title for t in tasks if not t.completed]
+    done_tasks = [t.title for t in tasks if t.completed]
+    parts.append("Open tasks: " + ("; ".join(open_tasks) if open_tasks else "none"))
+    parts.append("Completed tasks: " + ("; ".join(done_tasks) if done_tasks else "none"))
+    if notes:
+        parts.append("Recent notes:")
+        for n in notes:
+            body = (n.content or "").strip().replace("\n", " ")[:400]
+            parts.append(f"- {n.title}: {body}")
+    else:
+        parts.append("Recent notes: none")
+    parts.append(
+        "Only mention the workspace when it is relevant to what the user asks. "
+        "You cannot modify tasks or notes; suggest the user do it in the app."
+    )
+    return "\n".join(parts)
+
+
+@router.get("/status", response_model=ChatStatus)
+def chat_status():
+    return ChatStatus(configured=bool(settings.anthropic_api_key), model=settings.anthropic_model)
+
+
+@router.post("/", response_model=ChatResponse)
+def chat(payload: ChatRequest, db: Session = Depends(get_db)):
+    if payload.messages[-1].role != "user":
+        raise HTTPException(status_code=400, detail="The last message must be from the user.")
+    if payload.messages[0].role != "user":
+        raise HTTPException(status_code=400, detail="The conversation must start with a user message.")
+
+    client = get_client()
+    system = build_system_prompt(db, payload.use_workspace_context)
+
+    try:
+        response = client.messages.create(
+            model=settings.anthropic_model,
+            max_tokens=settings.anthropic_max_tokens,
+            system=system,
+            messages=[m.model_dump() for m in payload.messages],
+        )
+    except anthropic.AuthenticationError:
+        raise HTTPException(status_code=502, detail="The Anthropic API key was rejected. Check ANTHROPIC_API_KEY in backend/.env.")
+    except anthropic.RateLimitError:
+        raise HTTPException(status_code=429, detail="Rate limit reached. Please wait a moment and try again.")
+    except anthropic.APIConnectionError:
+        raise HTTPException(status_code=502, detail="Could not reach the AI service. Check your internet connection.")
+    except anthropic.APIStatusError as exc:
+        raise HTTPException(status_code=502, detail=f"AI service error ({exc.status_code}).")
+
+    reply = "".join(block.text for block in response.content if block.type == "text").strip()
+    if not reply:
+        reply = "I couldn't generate a response. Please try again."
+    return ChatResponse(reply=reply, model=response.model)

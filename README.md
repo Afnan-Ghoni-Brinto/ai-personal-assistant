@@ -6,7 +6,7 @@ A local full-stack productivity workspace built with React, FastAPI, SQLAlchemy 
 - Dashboard and navigation
 - Tasks: create, list, complete and delete (PostgreSQL)
 - Smart Notes: create, list and delete (PostgreSQL)
-- AI Chat interface preview (not connected to an AI model yet)
+- AI Chat powered by Claude (needs an Anthropic API key; can see your tasks and notes if you allow it)
 - Study Assistant placeholder
 
 ## Requirements
@@ -24,7 +24,7 @@ py -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
-Edit `backend/.env` locally and replace the PostgreSQL password. Create a PostgreSQL database named `nexora_db` in pgAdmin.
+Edit `backend/.env` locally: replace the PostgreSQL password and paste your `ANTHROPIC_API_KEY` (from https://console.anthropic.com/). Create a PostgreSQL database named `nexora_db` in pgAdmin.
 
 Then:
 ```powershell
@@ -44,6 +44,6 @@ Open the local URL shown by Vite, normally http://localhost:5173.
 
 ## Important
 - Start the backend before using Tasks or Smart Notes.
-- The AI Chat is a UI preview only. A real AI provider and private API key have not been configured.
+- AI Chat needs `ANTHROPIC_API_KEY` in `backend/.env`. Restart the backend after adding it.
 - Keep `backend/.env` private. Never commit it or share its contents.
 - The `.gitignore` excludes `.env`, virtual environments and node_modules.
