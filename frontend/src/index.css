@@ -1,19 +1,2 @@
-:root {
-  font-family: Inter, "Segoe UI", sans-serif;
-  color: #f1f5ff;
-  background: #0b0e17;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-}
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }

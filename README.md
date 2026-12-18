@@ -2,18 +2,21 @@
 
 A local full-stack productivity workspace built with React, FastAPI, SQLAlchemy and SQLite.
 
-## Current features
-- Dashboard and navigation
-- Tasks: create, list, complete and delete
-- Smart Notes: create, list and delete
-- AI Chat using a free AI provider (Groq by default, or offline with Ollama); can see your tasks and notes if you allow it
-- Study Assistant placeholder
+## Features
+- Today: your open tasks, quick questions to the AI, and recent notes
+- Tasks: add, tick off, filter and clear completed
+- Notes: sticky notes you can search, edit and delete
+- Ask AI: chat that can see your tasks and notes, with Copy and Save as note
+- Study: study plans (add the steps to Tasks), simple explanations and practice quizzes
+- Light and dark themes, works on phones
+
+**Quick start (Windows):** double-click `START-NEXORA.bat`. See `HOW-TO-USE-AND-SHARE.md`.
 
 ## Requirements
 - Node.js and npm
 - Python 3.11 or newer
 
-## Setup
+## Developer setup
 
 ### 1. Backend
 Open PowerShell:

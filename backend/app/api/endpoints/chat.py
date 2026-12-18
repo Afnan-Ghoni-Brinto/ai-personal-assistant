@@ -18,6 +18,13 @@ BASE_PROMPT = (
     "help. If you are unsure, say so instead of guessing."
 )
 
+STUDY_PROMPT = (
+    "You are NEXORA's study coach for students. Be encouraging, accurate and practical. "
+    "Follow the requested format exactly. Use simple words, short sentences and Markdown "
+    "(headings, lists, bold) where it helps. If a topic is unclear, make a sensible assumption "
+    "and say what you assumed in one short line."
+)
+
 _client: openai.OpenAI | None = None
 
 
@@ -71,7 +78,13 @@ def chat(payload: ChatRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="The conversation must start with a user message.")
 
     client = get_client()
-    system = build_system_prompt(db, payload.use_workspace_context)
+    if payload.mode == "study":
+        system = STUDY_PROMPT
+    else:
+        try:
+            system = build_system_prompt(db, payload.use_workspace_context)
+        except Exception:  # never let a database hiccup block the chat
+            system = BASE_PROMPT
 
     try:
         response = client.chat.completions.create(
