@@ -1,0 +1,9 @@
+.git
+**/node_modules
+frontend/dist
+backend/.venv
+backend/.env
+backend/.secret_key
+backend/nexora.db
+backend/tests
+**/__pycache__

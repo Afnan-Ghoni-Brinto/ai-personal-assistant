@@ -3,10 +3,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_current_user
 from app.core.config import settings
+from app.core.limits import limiter
 from app.db.session import get_db
 from app.models.note import Note
 from app.models.task import Task
+from app.models.user import User
 from app.schemas.chat import ChatRequest, ChatResponse, ChatStatus
 
 router = APIRouter()
@@ -40,11 +43,11 @@ def get_client() -> openai.OpenAI:
     return _client
 
 
-def build_system_prompt(db: Session, include_context: bool) -> str:
+def build_system_prompt(db: Session, include_context: bool, user: User) -> str:
     if not include_context:
         return BASE_PROMPT
-    tasks = db.scalars(select(Task).order_by(Task.id.desc()).limit(30)).all()
-    notes = db.scalars(select(Note).order_by(Note.id.desc()).limit(15)).all()
+    tasks = db.scalars(select(Task).where(Task.user_id == user.id).order_by(Task.id.desc()).limit(30)).all()
+    notes = db.scalars(select(Note).where(Note.user_id == user.id).order_by(Note.id.desc()).limit(15)).all()
 
     parts = [BASE_PROMPT, "\nThe user's current workspace (for context only):"]
     open_tasks = [t.title for t in tasks if not t.completed]
@@ -66,23 +69,27 @@ def build_system_prompt(db: Session, include_context: bool) -> str:
 
 
 @router.get("/status", response_model=ChatStatus)
-def chat_status():
+def chat_status(user: User = Depends(get_current_user)):
     return ChatStatus(configured=bool(settings.ai_api_key), model=settings.ai_model)
 
 
 @router.post("/", response_model=ChatResponse)
-def chat(payload: ChatRequest, db: Session = Depends(get_db)):
+def chat(payload: ChatRequest, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if payload.messages[-1].role != "user":
         raise HTTPException(status_code=400, detail="The last message must be from the user.")
     if payload.messages[0].role != "user":
         raise HTTPException(status_code=400, detail="The conversation must start with a user message.")
 
     client = get_client()
+    limiter.check(f"ai-min:{user.id}", settings.ai_per_minute, 60,
+                  "You're sending messages very fast. Wait a moment and try again.")
+    limiter.check(f"ai-day:{user.id}", settings.ai_per_day, 86400,
+                  "You've reached today's AI limit. It resets within 24 hours.")
     if payload.mode == "study":
         system = STUDY_PROMPT
     else:
         try:
-            system = build_system_prompt(db, payload.use_workspace_context)
+            system = build_system_prompt(db, payload.use_workspace_context, user)
         except Exception:  # never let a database hiccup block the chat
             system = BASE_PROMPT
 

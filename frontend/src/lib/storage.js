@@ -13,3 +13,7 @@ export function save(key, value) {
     localStorage.setItem(key, JSON.stringify(value))
   } catch { /* storage unavailable: the app still works */ }
 }
+
+export function remove(key) {
+  try { localStorage.removeItem(key) } catch { /* ignore */ }
+}

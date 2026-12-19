@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import './App.css'
-import { api } from './lib/api'
+import { api, getSession, setSession, setAuthLostHandler } from './lib/api'
 import { load, save } from './lib/storage'
 import Icon from './components/Icon'
 import Today from './pages/Today'
@@ -9,6 +9,7 @@ import Tasks from './pages/Tasks'
 import Notes from './pages/Notes'
 import Study from './pages/Study'
 import Settings from './pages/Settings'
+import Auth from './pages/Auth'
 
 const nav = [
   ['Today', 'today', 'Today'],
@@ -36,21 +37,22 @@ function isDark(theme) {
   return theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
 }
 
-export default function App() {
+function Workspace({ session, logout }) {
+  const username = session.username
   const [page, setPage] = useState('Today')
   const [theme, setTheme] = useTheme()
-  const [name, setName] = useState(() => load('nexora.name', 'Afnan'))
+  const [name, setName] = useState(() => load(`nexora.name.${username}`, username))
   const [tasks, setTasks] = useState([])
   const [notes, setNotes] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
-  const [messages, setMessages] = useState(() => load('nexora.chat', []))
+  const [messages, setMessages] = useState(() => load(`nexora.chat.${username}`, []))
   const [prompt, setPrompt] = useState('')
   const [aiStatus, setAiStatus] = useState({ configured: false, model: '' })
 
-  useEffect(() => { save('nexora.name', name) }, [name])
-  useEffect(() => { save('nexora.chat', messages.slice(-60)) }, [messages])
+  useEffect(() => { save(`nexora.name.${username}`, name) }, [name, username])
+  useEffect(() => { save(`nexora.chat.${username}`, messages.slice(-60)) }, [messages, username])
 
   const toast = useCallback(text => {
     setMessage(text)
@@ -157,10 +159,21 @@ export default function App() {
         {page === 'Tasks' && <Tasks data={data} />}
         {page === 'Notes' && <Notes data={data} />}
         {page === 'Study' && <Study data={data} toast={toast} />}
-        {page === 'Settings' && <Settings name={name} setName={setName} theme={theme} setTheme={setTheme} aiStatus={aiStatus} clearChat={() => setMessages([])} toast={toast} />}
+        {page === 'Settings' && <Settings username={username} name={name} setName={setName} theme={theme} setTheme={setTheme} aiStatus={aiStatus} clearChat={() => setMessages([])} toast={toast} logout={logout} />}
       </main>
 
       <div className={`toast ${message ? 'show' : ''}`} role="status" aria-live="polite">{message}</div>
     </div>
   )
+}
+
+export default function App() {
+  const [session, setSessionState] = useState(() => getSession())
+
+  const logout = useCallback(() => { setSession(null); setSessionState(null) }, [])
+  useEffect(() => { setAuthLostHandler(logout) }, [logout])
+
+  function signedIn(next) { setSession(next); setSessionState(next) }
+
+  return session ? <Workspace key={session.username} session={session} logout={logout} /> : <Auth onDone={signedIn} />
 }

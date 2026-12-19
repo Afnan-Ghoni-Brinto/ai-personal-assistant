@@ -1,6 +1,6 @@
 # Using and sharing NEXORA
 
-NEXORA is a personal app. It runs on your own computer, and your tasks and notes stay in a file on that computer (`backend/nexora.db`).
+On your own computer, NEXORA keeps your tasks and notes in a file (`backend/nexora.db`). The first time you open it, create an account. It only exists on your computer.
 
 ## 1. Launch it (you)
 
@@ -8,7 +8,7 @@ NEXORA is a personal app. It runs on your own computer, and your tasks and notes
 2. Double-click **START-NEXORA.bat**.
 3. The first time, it creates `backend\.env` and stops. Open that file and paste your free key:
    `AI_API_KEY=your_key` (get one at https://console.groq.com/keys, no credit card).
-4. Double-click **START-NEXORA.bat** again. Your browser opens at http://127.0.0.1:8000.
+4. Double-click **START-NEXORA.bat** again. Your browser opens at http://127.0.0.1:8000. Create an account (any username, a password of 8+ characters). Tasks and notes from the older version are moved into the first account you create.
 5. Keep the black window open while you use NEXORA. Close it to stop.
 
 Tasks, notes and the Study page's layout work even without a key. Only the AI parts need it.
@@ -30,15 +30,9 @@ git push
 `.env`, `.venv`, `node_modules`, `dist` and `nexora.db` are ignored, so nothing private is uploaded.
 People who clone the repo run START-NEXORA.bat. It builds the app on first run, which needs Node.js (https://nodejs.org).
 
-## 4. Make it a public website (read this first)
+## 4. Put it online for friends and classmates
 
-A public link that anyone can open needs more than this version has:
-
-- **Accounts and login.** Today everyone who opens the app sees the same tasks and notes. A public version needs sign-up and login so each person gets private data.
-- **A hosted database.** Free web hosts usually wipe local files when the app restarts, so `nexora.db` would lose its data. You would switch to a hosted database (PostgreSQL).
-- **Protecting your AI key.** If the site uses your Groq key, every visitor spends your free quota. Limit usage per user, or ask each user to bring their own key.
-
-These are a separate stage of work. If you want a public site, ask for "stage: accounts and public hosting" and it can be built step by step.
+NEXORA now has accounts, so each person has private tasks and notes. Follow **PUBLISH-ONLINE.md** to publish it on free services (about 30 minutes).
 
 ## Troubleshooting
 

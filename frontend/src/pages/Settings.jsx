@@ -1,9 +1,16 @@
-export default function Settings({ name, setName, theme, setTheme, aiStatus, clearChat, toast }) {
+import { api } from '../lib/api'
+
+export default function Settings({ username, name, setName, theme, setTheme, aiStatus, clearChat, toast, logout }) {
+  async function deleteAccount() {
+    if (!window.confirm('Delete your account and everything in it? This cannot be undone.')) return
+    try { await api('/api/auth/me', { method: 'DELETE' }); logout() } catch (e) { toast(e.message) }
+  }
+
   return (
     <>
       <header className="page-head">
         <h1>Settings</h1>
-        <p className="sub">Saved in this browser only.</p>
+        <p className="sub">Signed in as {username}.</p>
       </header>
       <section className="panel settings">
         <label className="setting">
@@ -21,11 +28,16 @@ export default function Settings({ name, setName, theme, setTheme, aiStatus, cle
           <span className={`status ${aiStatus.configured ? 'ok' : 'warn'}`}>{aiStatus.configured ? aiStatus.model : 'Not connected'}</span>
         </div>
         <div className="setting">
-          <span><strong>Chat history</strong><small>Kept in this browser so a refresh doesn't lose it.</small></span>
+          <span><strong>Chat history</strong><small>Kept on this device so a refresh doesn't lose it.</small></span>
           <button className="btn" onClick={() => { clearChat(); toast('Chat history cleared') }}>Clear history</button>
         </div>
         <div className="setting">
-          <span><strong>Your data</strong><small>Tasks and notes are stored in backend/nexora.db on this computer.</small></span>
+          <span><strong>Sign out</strong><small>You can sign back in any time with your username and password.</small></span>
+          <button className="btn" onClick={logout}>Sign out</button>
+        </div>
+        <div className="setting">
+          <span><strong>Delete account</strong><small>Removes your tasks, notes and login for good.</small></span>
+          <button className="btn danger" onClick={deleteAccount}>Delete account</button>
         </div>
       </section>
     </>

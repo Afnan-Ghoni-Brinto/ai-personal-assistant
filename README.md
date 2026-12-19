@@ -8,9 +8,12 @@ A local full-stack productivity workspace built with React, FastAPI, SQLAlchemy 
 - Notes: sticky notes you can search, edit and delete
 - Ask AI: chat that can see your tasks and notes, with Copy and Save as note
 - Study: study plans (add the steps to Tasks), simple explanations and practice quizzes
+- Accounts: every person has private tasks and notes (optional invite code)
 - Light and dark themes, works on phones
 
 **Quick start (Windows):** double-click `START-NEXORA.bat`. See `HOW-TO-USE-AND-SHARE.md`.
+
+**Put it online for friends:** follow `PUBLISH-ONLINE.md` (free hosting, about 30 minutes).
 
 ## Requirements
 - Node.js and npm
