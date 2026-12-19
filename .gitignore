@@ -19,3 +19,4 @@ backend/.env
 Thumbs.db
 nexora.db
 .secret_key
+PUBLISH-ONLINE.md
